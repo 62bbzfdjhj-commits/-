@@ -1,0 +1,424 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="ポモドーロ">
+    <title>ポモドーロ・ルーレット</title>
+    <style>
+        :root {
+            /* ライトモード */
+            --bg-color: #f0f2f5;
+            --card-bg: #ffffff;
+            --text-main: #333333;
+            --text-sub: #666666;
+            --box-bg: #f8f9fa;
+            --box-border: #dddddd;
+            --accent-color: #ff5722;
+            --primary-btn: #6200ee;
+            --primary-btn-hover: #4b00b5;
+            --primary-btn-disabled: #b39ddb;
+            --success-btn: #4caf50;
+            --warning-btn: #ff9800;
+            --secondary-btn: #757575;
+            --badge-work-bg: #e1f5fe;
+            --badge-work-text: #01579b; 
+            --badge-break-bg: #e8f5e9;
+            --badge-break-text: #1b5e20; 
+            --alarm-bg: #fff3e0;
+        }
+
+        /* ダークモード対応 */
+        @media (prefers-color-scheme: dark) {
+            :root {
+                --bg-color: #121212;
+                --card-bg: #1e1e1e;
+                --text-main: #e0e0e0;
+                --text-sub: #aaaaaa;
+                --box-bg: #2d2d2d;
+                --box-border: #444444;
+                --accent-color: #ff8a65;
+                --primary-btn: #bb86fc;
+                --primary-btn-disabled: #555555;
+                --success-btn: #81c784;
+                --warning-btn: #ffb74d;
+                --secondary-btn: #9e9e9e;
+                --badge-work-bg: #01579b;
+                --badge-work-text: #e1f5fe;
+                --badge-break-bg: #1b5e20;
+                --badge-break-text: #e8f5e9;
+                --alarm-bg: #3e2723;
+            }
+        }
+
+        * { box-sizing: border-box; }
+        body { 
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; 
+            background: var(--bg-color); 
+            display: flex; 
+            justify-content: center; 
+            align-items: center; 
+            height: 100vh; 
+            margin: 0; 
+            padding: 16px; 
+            color: var(--text-main);
+            transition: background 0.3s ease;
+        }
+        .card { 
+            background: var(--card-bg); 
+            width: 100%; 
+            max-width: 400px; 
+            padding: 32px 24px; 
+            border-radius: 28px; 
+            box-shadow: 0 10px 40px rgba(0,0,0,0.1); 
+            text-align: center; 
+            display: flex;
+            flex-direction: column;
+            gap: 16px; 
+            position: relative;
+            overflow: hidden;
+            transition: background 0.3s ease;
+        }
+        h1 { font-size: 22px; margin: 0; }
+        
+        .roulette-box { 
+            background: var(--box-bg); 
+            border: 2px dashed var(--box-border); 
+            border-radius: 16px; 
+            padding: 16px; 
+            min-height: 90px; 
+            display: flex; 
+            flex-direction: column; 
+            justify-content: center; 
+            align-items: center; 
+        }
+        .mode-title { font-size: 20px; font-weight: bold; color: var(--accent-color); }
+        .mode-desc { font-size: 14px; color: var(--text-sub); margin-top: 4px; line-height: 1.4; }
+        
+        .timer-container { margin: 8px 0; }
+        
+        .status-badge { 
+            display: inline-flex; 
+            align-items: center;
+            justify-content: center;
+            padding: 6px 16px; 
+            border-radius: 20px; 
+            font-size: 14px; 
+            font-weight: bold; 
+            background: var(--badge-work-bg); 
+            color: var(--badge-work-text); 
+            margin-bottom: 8px;
+        }
+        .timer-display { 
+            font-size: 80px; 
+            font-weight: 700; 
+            font-variant-numeric: tabular-nums; 
+            margin: 0; 
+            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; 
+            line-height: 1;
+            letter-spacing: -2px;
+        }
+        
+        .controls {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            margin-top: 8px;
+        }
+
+        button { 
+            color: white; 
+            border: none; 
+            padding: 18px; 
+            font-size: 16px; 
+            font-weight: bold; 
+            border-radius: 16px; 
+            cursor: pointer; 
+            width: 100%; 
+            transition: transform 0.1s, background 0.2s, opacity 0.2s; 
+            -webkit-tap-highlight-color: transparent; 
+        }
+        button:active:not(:disabled) { transform: scale(0.96); }
+        
+        .spin-btn { 
+            background: var(--primary-btn); 
+            font-size: 18px; 
+            box-shadow: 0 4px 12px rgba(98, 0, 238, 0.2); 
+        }
+        .spin-btn:disabled { 
+            background: var(--primary-btn-disabled); 
+            cursor: not-allowed; 
+            box-shadow: none;
+        }
+        
+        .btn-group { display: flex; gap: 12px; }
+        .ctrl-btn { background: var(--success-btn); flex: 2; }
+        .ctrl-btn.pause { background: var(--warning-btn); }
+        .ctrl-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+        
+        .reset-btn { background: var(--secondary-btn); flex: 1; }
+        .reset-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+        
+        @keyframes pulseAlert { 
+            0% { background-color: var(--card-bg); transform: scale(1); } 
+            50% { background-color: var(--alarm-bg); transform: scale(1.02); } 
+            100% { background-color: var(--card-bg); transform: scale(1); } 
+        }
+        .alarm { animation: pulseAlert 2s infinite ease-in-out; }
+        
+        #toast {
+            position: absolute;
+            top: 20px;
+            left: 50%;
+            transform: translate(-50%, -150%);
+            background: var(--text-main);
+            color: var(--bg-color);
+            padding: 12px 24px;
+            border-radius: 30px;
+            font-size: 14px;
+            font-weight: bold;
+            white-space: nowrap;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.2);
+            opacity: 0;
+            transition: all 0.4s cubic-bezier(0.68, -0.55, 0.27, 1.55);
+            z-index: 100;
+            pointer-events: none;
+        }
+        #toast.show {
+            transform: translate(-50%, 0);
+            opacity: 1;
+        }
+    </style>
+</head>
+<body>
+
+<div class="card" id="appCard">
+    <div id="toast">通知メッセージ</div>
+
+    <h1>🎯 ポモドーロ・ルーレット</h1>
+    
+    <div class="roulette-box">
+        <div class="mode-title" id="modeTitle">運命のルーレット</div>
+        <div class="mode-desc" id="modeDesc">ボタンを押して時間を決めよう</div>
+    </div>
+
+    <div class="timer-container">
+        <div class="status-badge" id="statusBadge">待機中</div>
+        <div class="timer-display" id="timerDisplay">25:00</div>
+    </div>
+
+    <div class="controls">
+        <button class="spin-btn" id="spinBtn" onclick="spinRoulette()">🎰 ルーレットを回す</button>
+        
+        <div class="btn-group">
+            <button class="ctrl-btn" id="ctrlBtn" onclick="toggleTimer()" disabled>▶ スタート</button>
+            <button class="reset-btn" id="resetBtn" onclick="resetTimer()" disabled>リセット</button>
+        </div>
+    </div>
+</div>
+
+<script>
+    const presets = [
+        { name: "🎲 いつもの（N）", work: 25, break: 5, desc: "おなじみの25分。良くも悪くも平常心で。" },
+        { name: "⏱️ ちょい長め（N）", work: 35, break: 5, desc: "いつもよりプラス10分。ちょっとだけ踏ん張る時間" },
+        { name: "🏃‍♂️ ラッキーダッシュ（R）", work: 15, break: 5, desc: "ラッキー！たった15分だけ全力で駆け抜けろ" },
+        { name: "⛰️ ハードモード（R）", work: 50, break: 10, desc: "少しハズレ？ガッツリ50分！終わった後の達成感は格別" },
+        { name: "👼 天使のささやき（SR）", work: 10, break: 10, desc: "大当たり！作業と休憩がまさかの1対1" },
+        { name: "👹 鬼の居残り（SR）", work: 60, break: 3, desc: "大ハズレ！？60分作業して休憩たったの3分…" },
+        { name: "💎 プレミアム・オアシス（SSR）", work: 5, break: 15, desc: "超絶ラッキー！5分だけやったら堂々と休んでヨシ！" },
+        { name: "🎉 祝・強制終了（UR）", work: 0, break: 0, desc: "大勝利！！問答無用で本日の作業はここまで！" }
+    ];
+
+    let timer = null;
+    let timeLeft = 1500;
+    let endTime = 0; 
+    let currentPreset = null;
+    let isWorkMode = true;
+    let isRunning = false;
+    
+    const alarmSound = new Audio('https://actions.google.com/sounds/v1/alarms/beep_short.ogg');
+    let audioUnlocked = false;
+
+    // iPadOSの非同期仕様に合わせたパーミッションリクエスト
+    async function initPermissions() {
+        if ("Notification" in window) {
+            if (Notification.permission === "default") {
+                try {
+                    await Notification.requestPermission();
+                } catch (e) {
+                    console.log("通知リクエストがブロックされました", e);
+                }
+            }
+        }
+        if (!audioUnlocked) {
+            try {
+                await alarmSound.play();
+                alarmSound.pause();
+                alarmSound.currentTime = 0;
+                audioUnlocked = true;
+            } catch (e) {
+                console.log("オーディオロックの解除に失敗しました", e);
+            }
+        }
+    }
+
+    function updateDisplay() {
+        const mins = Math.floor(timeLeft / 60).toString().padStart(2, '0');
+        const secs = (timeLeft % 60).toString().padStart(2, '0');
+        document.getElementById('timerDisplay').innerText = `${mins}:${secs}`;
+    }
+
+    function showToast(message) {
+        const toast = document.getElementById('toast');
+        toast.innerText = message;
+        toast.classList.add('show');
+        setTimeout(() => toast.classList.remove('show'), 4000);
+    }
+
+    function updateBadge(isWork) {
+        const badge = document.getElementById('statusBadge');
+        if (isWork) {
+            badge.innerText = "✍️ 作業時間";
+            badge.style.background = "var(--badge-work-bg)";
+            badge.style.color = "var(--badge-work-text)";
+        } else {
+            badge.innerText = "🎁 休憩時間";
+            badge.style.background = "var(--badge-break-bg)";
+            badge.style.color = "var(--badge-break-text)";
+        }
+    }
+
+    function spinRoulette() {
+        initPermissions();
+        if (isRunning) clearInterval(timer);
+        isRunning = false;
+        document.getElementById('ctrlBtn').innerText = "▶ スタート";
+        document.getElementById('ctrlBtn').classList.remove('pause');
+        document.getElementById('appCard').classList.remove('alarm');
+
+        let count = 0;
+        const spinBtn = document.getElementById('spinBtn');
+        spinBtn.disabled = true;
+
+        const interval = setInterval(() => {
+            const randomPreset = presets[Math.floor(Math.random() * presets.length)];
+            document.getElementById('modeTitle').innerText = randomPreset.name;
+            document.getElementById('modeDesc').innerText = "抽選中...";
+            count++;
+
+            if (count > 15) {
+                clearInterval(interval);
+                currentPreset = presets[Math.floor(Math.random() * presets.length)];
+                document.getElementById('modeTitle').innerText = currentPreset.name;
+                document.getElementById('modeDesc').innerText = currentPreset.desc;
+                
+                if (currentPreset.work === 0 && currentPreset.break === 0) {
+                    const badge = document.getElementById('statusBadge');
+                    badge.innerText = "🎊 完全勝利";
+                    badge.style.background = "#ffecb3"; 
+                    badge.style.color = "#ff6f00";
+                    document.getElementById('timerDisplay').innerText = "DONE!";
+                    
+                    spinBtn.disabled = false;
+                    document.getElementById('ctrlBtn').disabled = true; 
+                    document.getElementById('resetBtn').disabled = true;
+                    if (navigator.vibrate) navigator.vibrate([100, 50, 100, 50, 200]);
+                    showToast("🎊 大当たり！今日のタスクはここで終了して遊ぼう！");
+                } else {
+                    isWorkMode = currentPreset.work !== 0;
+                    timeLeft = isWorkMode ? currentPreset.work * 60 : currentPreset.break * 60;
+                    
+                    updateBadge(isWorkMode);
+                    updateDisplay();
+                    
+                    spinBtn.disabled = false;
+                    document.getElementById('ctrlBtn').disabled = false;
+                    document.getElementById('resetBtn').disabled = false;
+                }
+            }
+        }, 80);
+    }
+
+    function toggleTimer() {
+        initPermissions();
+        const ctrlBtn = document.getElementById('ctrlBtn');
+        
+        if (isRunning) {
+            clearInterval(timer);
+            isRunning = false;
+            timeLeft = Math.round((endTime - Date.now()) / 1000); 
+            ctrlBtn.innerText = isWorkMode ? "▶ 作業再開" : "▶ 休憩再開";
+            ctrlBtn.classList.remove('pause');
+        } else {
+            isRunning = true;
+            ctrlBtn.innerText = "⏸ 一時停止";
+            ctrlBtn.classList.add('pause');
+            document.getElementById('appCard').classList.remove('alarm'); 
+
+            endTime = Date.now() + timeLeft * 1000;
+
+            timer = setInterval(() => {
+                const now = Date.now();
+                timeLeft = Math.round((endTime - now) / 1000);
+
+                if (timeLeft > 0) {
+                    updateDisplay();
+                } else {
+                    clearInterval(timer);
+                    isRunning = false;
+                    timeLeft = 0;
+                    updateDisplay();
+                    
+                    document.getElementById('appCard').classList.add('alarm');
+                    alarmSound.play().catch(()=>{}); 
+                    if (navigator.vibrate) navigator.vibrate([200, 100, 200]);
+                    
+                    if ("Notification" in window && Notification.permission === "granted") {
+                        try {
+                            new Notification("ポモドーロ・ルーレット", {
+                                body: isWorkMode ? "🔔 作業終了！画面に戻って休憩に入りましょう。" : "🔔 休憩終了！次のルーレットへ！"
+                            });
+                        } catch(e) {}
+                    }
+
+                    if (isWorkMode) {
+                        isWorkMode = false;
+                        timeLeft = currentPreset.break * 60;
+                        updateBadge(false);
+                        updateDisplay(); 
+
+                        ctrlBtn.innerText = "☕ 休憩スタート";
+                        ctrlBtn.classList.remove('pause');
+                        ctrlBtn.disabled = false;
+                        showToast("🔔 作業終了！休憩ボタンを押してください");
+                    } else {
+                        ctrlBtn.innerText = "終了";
+                        ctrlBtn.classList.remove('pause');
+                        ctrlBtn.disabled = true;
+                        showToast("🔔 休憩終了！次のルーレットへ！");
+                    }
+                }
+            }, 250);
+        }
+    }
+
+    function resetTimer() {
+        clearInterval(timer);
+        isRunning = false;
+        document.getElementById('appCard').classList.remove('alarm');
+        
+        const ctrlBtn = document.getElementById('ctrlBtn');
+        ctrlBtn.innerText = isWorkMode ? "▶ スタート" : "☕ 休憩スタート";
+        ctrlBtn.classList.remove('pause');
+        ctrlBtn.disabled = false;
+        
+        if (currentPreset && !(currentPreset.work === 0 && currentPreset.break === 0)) {
+            timeLeft = isWorkMode ? currentPreset.work * 60 : currentPreset.break * 60;
+            updateDisplay();
+        }
+    }
+</script>
+</body>
+</html>
